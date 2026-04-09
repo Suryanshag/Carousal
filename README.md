@@ -1,3 +1,31 @@
+# AI Social Media Carousel Generator
+
+An AI-inspired web app that converts simple ideas into structured, ready-to-post social media carousels.
+
+## 🚀 Features
+- Generate carousel slides from any idea
+- Edit slides for customization
+- Regenerate individual slides
+- Download carousel as an image
+- Clean and intuitive UI
+
+## 🛠 Tech Stack
+- Next.js
+- React
+- Tailwind CSS
+
+## 🌐 Live Demo
+👉 Paste your Vercel link here
+
+## 📌 How it works
+1. Enter your idea
+2. Generate carousel
+3. Edit or regenerate slides
+4. Download and post
+
+## 🎯 Goal
+To simplify content creation for social media by combining structured generation with a smooth user experience.
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started
