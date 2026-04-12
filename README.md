@@ -1,64 +1,63 @@
-# AI Social Media Carousel Generator
+# Social Media Studio
 
-An AI-inspired web app that converts simple ideas into structured, ready-to-post social media carousels.
+A tool I built to make carousel creation faster. You give it a rough idea, it figures out the structure, writes the slides, and generates matching visuals — all in one shot.
 
-## 🚀 Features
-- Generate carousel slides from any idea
-- Edit slides for customization
-- Regenerate individual slides
-- Download carousel as an image
-- Clean and intuitive UI
+Built this because making educational carousels manually is time-consuming. The formatting, the copy, the images — it all adds up. This handles the first draft so you can focus on polishing.
 
-## 🛠 Tech Stack
-- Next.js
-- React
-- Tailwind CSS
+---
 
-## 🌐 Live Demo
-👉 Paste your Vercel link here
+## What it does
 
-## 📌 How it works
-1. Enter your idea
-2. Generate carousel
-3. Edit or regenerate slides
-4. Download and post
+- Takes a plain text idea and turns it into a multi-slide carousel
+- Plans the story arc automatically (hook → content → CTA)
+- Writes copy for each slide with the right tone
+- Generates visuals that match each slide's content
+- Supports Instagram Post (1:1), Carousel (4:5), and Story (9:16) formats
+- 60+ layout templates — text-only, image-heavy, data viz, and more
+- Brand kit support: save your colors, font, and tone of voice
+- Edit titles and content inline, regenerate individual slides
+- Export slides as PNG at full resolution (1080px)
 
-## 🎯 Goal
-To simplify content creation for social media by combining structured generation with a smooth user experience.
+## Tech stack
 
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+- **Next.js 15** (App Router)
+- **React 19**
+- **Tailwind CSS v4**
+- **OpenRouter** — LLM API with multi-model fallback
+- **Pollinations AI** — free image generation
+- **html-to-image** — client-side PNG export
 
-## Getting Started
+## Getting started
 
-First, run the development server:
+```bash
+npm install
+```
+
+Create a `.env.local` file:
+
+```
+OPENROUTER_API_KEY=your_key_here
+```
+
+Then run:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## How to use
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Type your topic or idea in the sidebar
+2. Choose format (Post / Carousel / Story), font, and color theme
+3. Hit **Generate** — takes about 30–60 seconds
+4. Edit any slide inline, or hit regenerate on individual ones
+5. Click a slide to preview it in an Instagram-style frame
+6. Export as PNG when you're happy
 
-## Learn More
+## Notes
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Image generation is free but can be slow — it runs sequentially to avoid rate limits
+- The free LLM tier on OpenRouter occasionally fails; it retries with fallback models automatically
+- Brand kit is saved to localStorage so it persists between sessions

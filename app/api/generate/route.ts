@@ -1,265 +1,387 @@
-async function generateSVGForSlide(title: string, content: string): Promise<string> {
-  try {
-    const res = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "anthropic-version": "2023-06-01",
-      },
-      body: JSON.stringify({
-        model: "claude-sonnet-4-20250514",
-        max_tokens: 2000,
-        messages: [
-          {
-            role: "user",
-            content: `You are an SVG illustration artist. Create a beautiful, detailed clipart-style SVG illustration for a social media carousel slide.
+// ─── OpenRouter API helper ───────────────────────────────────────────────────
 
-Slide Title: "${title}"
-Slide Content: "${content}"
+const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY!;
 
-STRICT REQUIREMENTS:
-- viewBox="0 0 300 160" and xmlns="http://www.w3.org/2000/svg" are mandatory
-- Use ONLY white (#ffffff), rgba(255,255,255,X), and very light pastels like #ffe0f0, #e0d7ff, #fffde0
-- NO dark colors, NO black fills anywhere
-- Draw a scene or character that DIRECTLY relates to the slide title and content
-- Use 10-18 shapes to make it look rich and detailed
-- Think like a children's book illustrator — cute, expressive, story-driven
-- Elements must be clearly recognizable (a brain, a child studying, a rocket, a lightbulb etc.)
-- Return ONLY the raw SVG, starting with <svg and ending with </svg>
-- No markdown, no explanation, no code fences`,
-          },
-        ],
-      }),
-    });
-
-    if (!res.ok) throw new Error(`Claude API error: ${res.status}`);
-
-    const data = await res.json();
-    const raw = data?.content?.[0]?.text?.trim() || "";
-    const match = raw.match(/<svg[\s\S]*?<\/svg>/i);
-    if (match) return match[0];
-    throw new Error("No SVG in response");
-  } catch (e) {
-    console.error("SVG generation failed:", e);
-    return getFallbackSVG(title);
-  }
-}
-
-function getFallbackSVG(title: string): string {
-  const fallbacks: Record<string, string> = {
-    "🪝 Hook": `<svg viewBox="0 0 300 160" xmlns="http://www.w3.org/2000/svg">
-      <circle cx="150" cy="70" r="38" fill="white" opacity="0.15" stroke="white" stroke-width="2.5"/>
-      <circle cx="150" cy="58" r="16" fill="white" opacity="0.3"/>
-      <rect x="144" y="76" width="12" height="18" rx="6" fill="white" opacity="0.3"/>
-      <circle cx="150" cy="100" r="4" fill="white" opacity="0.5"/>
-      <text x="140" y="65" font-size="18" fill="white" opacity="0.85" font-weight="bold">?</text>
-      <circle cx="75" cy="38" r="10" fill="white" opacity="0.12"/>
-      <circle cx="228" cy="105" r="14" fill="white" opacity="0.1"/>
-      <circle cx="55" cy="120" r="7" fill="white" opacity="0.1"/>
-      <circle cx="240" cy="40" r="8" fill="white" opacity="0.12"/>
-      <line x1="50" y1="145" x2="250" y2="145" stroke="white" stroke-width="1.5" opacity="0.2"/>
-    </svg>`,
-    "😓 Problem": `<svg viewBox="0 0 300 160" xmlns="http://www.w3.org/2000/svg">
-      <rect x="55" y="55" width="28" height="70" rx="3" fill="white" opacity="0.18" stroke="white" stroke-width="1.5"/>
-      <rect x="90" y="38" width="28" height="87" rx="3" fill="white" opacity="0.18" stroke="white" stroke-width="1.5"/>
-      <rect x="125" y="48" width="28" height="77" rx="3" fill="white" opacity="0.18" stroke="white" stroke-width="1.5"/>
-      <rect x="160" y="30" width="28" height="95" rx="3" fill="white" opacity="0.18" stroke="white" stroke-width="1.5"/>
-      <circle cx="230" cy="80" r="26" fill="white" opacity="0.15" stroke="white" stroke-width="2"/>
-      <circle cx="223" cy="73" r="3" fill="white" opacity="0.7"/>
-      <circle cx="237" cy="73" r="3" fill="white" opacity="0.7"/>
-      <path d="M221 90 Q230 84 239 90" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
-      <line x1="218" y1="60" x2="224" y2="65" stroke="white" stroke-width="2" opacity="0.5"/>
-      <line x1="242" y1="60" x2="236" y2="65" stroke="white" stroke-width="2" opacity="0.5"/>
-    </svg>`,
-    "🧠 Insight": `<svg viewBox="0 0 300 160" xmlns="http://www.w3.org/2000/svg">
-      <ellipse cx="148" cy="78" rx="52" ry="44" fill="white" opacity="0.15" stroke="white" stroke-width="2"/>
-      <path d="M148 34 C120 34 100 52 100 72 C100 88 108 100 120 108 L120 118 L176 118 L176 108 C188 100 196 88 196 72 C196 52 176 34 148 34Z" fill="white" opacity="0.22" stroke="white" stroke-width="2"/>
-      <line x1="148" y1="72" x2="148" y2="118" stroke="white" stroke-width="2" opacity="0.4"/>
-      <path d="M125 60 Q148 70 171 60" fill="none" stroke="white" stroke-width="2" opacity="0.5"/>
-      <line x1="88" y1="60" x2="100" y2="68" stroke="white" stroke-width="2.5" opacity="0.6" stroke-linecap="round"/>
-      <line x1="82" y1="78" x2="97" y2="78" stroke="white" stroke-width="2.5" opacity="0.6" stroke-linecap="round"/>
-      <line x1="208" y1="60" x2="196" y2="68" stroke="white" stroke-width="2.5" opacity="0.6" stroke-linecap="round"/>
-      <line x1="214" y1="78" x2="199" y2="78" stroke="white" stroke-width="2.5" opacity="0.6" stroke-linecap="round"/>
-      <polygon points="148,22 152,33 163,33 154,40 158,51 148,44 138,51 142,40 133,33 144,33" fill="white" opacity="0.75"/>
-    </svg>`,
-    "📉 Impact": `<svg viewBox="0 0 300 160" xmlns="http://www.w3.org/2000/svg">
-      <line x1="45" y1="25" x2="45" y2="138" stroke="white" stroke-width="2.5" opacity="0.6"/>
-      <line x1="40" y1="133" x2="265" y2="133" stroke="white" stroke-width="2.5" opacity="0.6"/>
-      <polyline points="55,45 95,65 135,88 175,108 215,126" fill="none" stroke="white" stroke-width="3.5" opacity="0.85" stroke-linecap="round" stroke-linejoin="round"/>
-      <circle cx="55" cy="45" r="5" fill="white" opacity="0.8"/>
-      <circle cx="95" cy="65" r="5" fill="white" opacity="0.8"/>
-      <circle cx="135" cy="88" r="5" fill="white" opacity="0.8"/>
-      <circle cx="175" cy="108" r="5" fill="white" opacity="0.8"/>
-      <circle cx="215" cy="126" r="5" fill="white" opacity="0.8"/>
-      <polygon points="230,118 245,118 237,133" fill="white" opacity="0.5"/>
-      <line x1="55" y1="133" x2="55" y2="138" stroke="white" stroke-width="2" opacity="0.4"/>
-      <line x1="135" y1="133" x2="135" y2="138" stroke="white" stroke-width="2" opacity="0.4"/>
-      <line x1="215" y1="133" x2="215" y2="138" stroke="white" stroke-width="2" opacity="0.4"/>
-    </svg>`,
-    "💡 Solution": `<svg viewBox="0 0 300 160" xmlns="http://www.w3.org/2000/svg">
-      <path d="M150 22 C128 22 110 40 110 62 C110 76 117 88 128 96 L128 112 L172 112 L172 96 C183 88 190 76 190 62 C190 40 172 22 150 22Z" fill="white" opacity="0.22" stroke="white" stroke-width="2.5"/>
-      <rect x="132" y="112" width="36" height="9" rx="3" fill="white" opacity="0.45"/>
-      <rect x="136" y="123" width="28" height="9" rx="3" fill="white" opacity="0.35"/>
-      <rect x="140" y="134" width="20" height="6" rx="3" fill="white" opacity="0.25"/>
-      <line x1="150" y1="10" x2="150" y2="20" stroke="white" stroke-width="3" stroke-linecap="round" opacity="0.75"/>
-      <line x1="118" y1="18" x2="124" y2="26" stroke="white" stroke-width="3" stroke-linecap="round" opacity="0.65"/>
-      <line x1="182" y1="18" x2="176" y2="26" stroke="white" stroke-width="3" stroke-linecap="round" opacity="0.65"/>
-      <line x1="100" y1="48" x2="110" y2="51" stroke="white" stroke-width="2.5" stroke-linecap="round" opacity="0.55"/>
-      <line x1="200" y1="48" x2="190" y2="51" stroke="white" stroke-width="2.5" stroke-linecap="round" opacity="0.55"/>
-      <path d="M138 62 Q150 52 162 62 Q150 72 138 62Z" fill="white" opacity="0.5"/>
-    </svg>`,
-    "✅ Tip": `<svg viewBox="0 0 300 160" xmlns="http://www.w3.org/2000/svg">
-      <rect x="70" y="22" width="110" height="130" rx="7" fill="white" opacity="0.15" stroke="white" stroke-width="2"/>
-      <rect x="70" y="22" width="110" height="22" rx="7" fill="white" opacity="0.2"/>
-      <line x1="84" y1="62" x2="166" y2="62" stroke="white" stroke-width="2" opacity="0.6"/>
-      <line x1="84" y1="76" x2="166" y2="76" stroke="white" stroke-width="2" opacity="0.6"/>
-      <line x1="84" y1="90" x2="140" y2="90" stroke="white" stroke-width="2" opacity="0.6"/>
-      <line x1="84" y1="104" x2="150" y2="104" stroke="white" stroke-width="2" opacity="0.5"/>
-      <rect x="82" y="115" width="10" height="10" rx="2" fill="white" opacity="0.3" stroke="white" stroke-width="1.5"/>
-      <rect x="82" y="130" width="10" height="10" rx="2" fill="white" opacity="0.3" stroke="white" stroke-width="1.5"/>
-      <circle cx="215" cy="88" r="32" fill="white" opacity="0.18" stroke="white" stroke-width="2.5"/>
-      <polyline points="200,88 211,100 232,72" fill="none" stroke="white" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-    </svg>`,
-    "🚀 Take Action": `<svg viewBox="0 0 300 160" xmlns="http://www.w3.org/2000/svg">
-      <ellipse cx="150" cy="125" rx="18" ry="8" fill="white" opacity="0.25"/>
-      <polygon points="150,18 162,75 156,75 156,118 144,118 144,75 138,75" fill="white" opacity="0.72" stroke="white" stroke-width="1"/>
-      <ellipse cx="134" cy="98" rx="14" ry="26" fill="white" opacity="0.25"/>
-      <ellipse cx="166" cy="98" rx="14" ry="26" fill="white" opacity="0.25"/>
-      <circle cx="150" cy="50" r="7" fill="white" opacity="0.15"/>
-      <circle cx="72" cy="32" r="5" fill="white" opacity="0.55"/>
-      <circle cx="228" cy="22" r="7" fill="white" opacity="0.5"/>
-      <circle cx="58" cy="108" r="4" fill="white" opacity="0.4"/>
-      <circle cx="244" cy="90" r="5" fill="white" opacity="0.45"/>
-      <circle cx="90" cy="140" r="3" fill="white" opacity="0.35"/>
-      <circle cx="210" cy="138" r="4" fill="white" opacity="0.35"/>
-      <polygon points="72,32 75,25 78,32 72,29" fill="white" opacity="0.6"/>
-      <polygon points="228,22 231,15 234,22 228,19" fill="white" opacity="0.55"/>
-    </svg>`,
-  };
-
-  return fallbacks[title] || `<svg viewBox="0 0 300 160" xmlns="http://www.w3.org/2000/svg">
-    <circle cx="150" cy="80" r="45" fill="white" opacity="0.18" stroke="white" stroke-width="2.5"/>
-    <circle cx="150" cy="80" r="25" fill="white" opacity="0.25"/>
-    <circle cx="150" cy="80" r="10" fill="white" opacity="0.4"/>
-  </svg>`;
-}
-
-const slideTemplates = [
-  { title: "🪝 Hook", getContent: (topic: string) => `Did you know most children lose up to 70% of what they've learned about ${topic} within just a few days? It's not their fault — it's how our brains are wired, and understanding this is the first step to changing it.` },
-  { title: "😓 Problem", getContent: (topic: string) => `When kids struggle with ${topic}, parents often assume it's a lack of effort or ability. But the real issue is that traditional study methods like re-reading and cramming work against the brain's natural learning process, leaving children frustrated and falling behind.` },
-  { title: "🧠 Insight", getContent: (_: string) => `In 1885, psychologist Hermann Ebbinghaus discovered the Forgetting Curve — proof that without reinforcement, our brains discard up to 70% of new information within 24 hours. This isn't a flaw; it's the brain being efficient. But it means how we review matters enormously.` },
-  { title: "📉 Impact", getContent: (topic: string) => `Children who don't use active recall techniques for ${topic} often enter a painful cycle — studying hard, forgetting quickly, losing confidence, and eventually avoiding the subject altogether. This cycle doesn't just affect grades; it shapes how a child sees their own potential.` },
-  { title: "💡 Solution", getContent: (_: string) => `Spaced repetition breaks the forgetting cycle by scheduling review sessions at the exact moment the brain is about to forget. Instead of marathon study sessions, short bursts of practice spread over days dramatically improve long-term retention — and it's backed by decades of research.` },
-  { title: "✅ Tip", getContent: (topic: string) => `Start small: after your child learns something new about ${topic}, ask them to explain it back to you in their own words later that evening. The next day, test them again briefly. This simple habit of active recall, repeated over time, can double or even triple how much they retain.` },
-  { title: "🚀 Take Action", getContent: (_: string) => `Your child's potential is not limited by how smart they are — it's shaped by how they learn. Save this carousel, share it with a parent who needs to see it, and start the spaced repetition journey today. Small changes in how we study create massive differences in what we remember.` },
+// Free models on OpenRouter — tried in order, fallback if one is rate-limited
+const FREE_MODELS = [
+  "nvidia/nemotron-3-nano-30b-a3b:free",
+  "google/gemma-4-26b-a4b-it:free",
+  "nvidia/nemotron-3-super-120b-a12b:free",
+  "google/gemma-3-27b-it:free",
+  "meta-llama/llama-3.3-70b-instruct:free",
 ];
 
-export async function POST(req: Request) {
-  const { idea, regenerateIndex, currentContent } = await req.json();
-  const topic = idea || "this topic";
+async function askAI(prompt: string): Promise<string> {
+  let lastError = "";
 
-  // REGENERATE — fresh content + fresh SVG for one slide
-  if (regenerateIndex !== undefined) {
-    const template = slideTemplates[regenerateIndex];
-    const originalContent = currentContent || template.getContent(topic);
-
-    let newContent = template.getContent(topic);
+  for (const model of FREE_MODELS) {
     try {
-      const claudeRes = await fetch("https://api.anthropic.com/v1/messages", {
+      const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "anthropic-version": "2023-06-01",
+          Authorization: `Bearer ${OPENROUTER_API_KEY}`,
         },
         body: JSON.stringify({
-          model: "claude-sonnet-4-20250514",
-          max_tokens: 300,
-          messages: [
-            {
-              role: "user",
-              content: `You are writing content for a social media carousel targeting parents about their child's education.
-
-Rewrite the following slide content in a completely different way — different sentence structure, different angle, different emotional hook. 
-Make it 3-5 sentences, rich, engaging, and deeply relevant to the topic.
-Do NOT start with the same first word. Do NOT use the same phrases.
-Return ONLY the new slide text. No title, no label, nothing else.
-
-Slide role: ${template.title}
-Topic: ${topic}
-Original content: ${originalContent}`,
-            },
-          ],
+          model,
+          messages: [{ role: "user", content: prompt }],
         }),
       });
 
-      if (!claudeRes.ok) {
-        const errText = await claudeRes.text();
-        console.error("Claude regenerate error:", claudeRes.status, errText);
-        throw new Error(`Claude error ${claudeRes.status}`);
+      const data = await res.json();
+
+      // If rate limited, try next model
+      if (data.error) {
+        console.warn(`Model ${model} failed:`, data.error.message?.slice(0, 80));
+        lastError = data.error.message;
+        continue;
       }
 
-      const claudeData = await claudeRes.json();
-      newContent = claudeData?.content?.[0]?.text?.trim() || newContent;
+      const content = data.choices?.[0]?.message?.content;
+      if (content) {
+        console.log(`Used model: ${model}`);
+        return content;
+      }
     } catch (e) {
-      console.error("Regenerate content failed:", e);
+      console.warn(`Model ${model} fetch error:`, e);
     }
+  }
 
-    const newSvg = await generateSVGForSlide(template.title, newContent);
+  throw new Error(`All models failed. Last error: ${lastError}`);
+}
 
+function parseJSON(raw: string): Record<string, unknown> {
+  try {
+    return JSON.parse(raw);
+  } catch {
+    const match = raw.match(/\{[\s\S]*\}/);
+    if (match) return JSON.parse(match[0]);
+    throw new Error("Could not parse JSON");
+  }
+}
+
+// ─── Layout definitions (60 layouts) ─────────────────────────────────────────
+
+const LAYOUT_DESCRIPTIONS = `
+Available layouts (pick the BEST one for each slide's content).
+⚡ IMPORTANT: Use IMAGE layouts (marked with 📷) for at least 50-60% of slides for visual engagement. Carousels with more images perform significantly better.
+
+HOOK & ATTENTION:
+1. "hero-overlay" 📷 — Full background image with dark overlay, big bold title centered, subtitle below. Best for: opening hooks, dramatic statements.
+2. "bold-statement" — No image. Huge text centered on gradient. Best for: provocative questions, shocking stats.
+3. "big-number" — Giant statistic/number (like "70%") centered, supporting text below. Best for: data hooks, surprising numbers.
+4. "question-card" — Large question mark accent, question text prominent, subtle background. Best for: rhetorical questions.
+
+EDUCATIONAL & INSIGHT:
+5. "split-left" 📷 — Image takes left 45%, text content on right 55%. Best for: explanations with visual context.
+6. "split-right" 📷 — Text on left 55%, image on right 45%. Best for: leading with text, image supports.
+7. "top-image" 📷 — Image top 40%, text bottom 60%. Classic carousel layout. Best for: general content.
+8. "bottom-image" 📷 — Text top 60%, image bottom 40%. Best for: text-first content.
+9. "icon-grid" — 2-3 key points, each with an emoji icon, arranged vertically. No image. Best for: lists, multiple points.
+10. "definition-card" — Term/concept at top in large text, definition/explanation below with accent line. Best for: explaining concepts.
+
+DATA & EVIDENCE:
+11. "stat-spotlight" — One big stat centered with accent color, context text above and below. Best for: single powerful data point.
+12. "comparison" — Two columns comparing before/after or myth/reality. Best for: contrasts.
+13. "timeline" — 3-4 steps/events arranged vertically with connecting line. Best for: processes, history.
+14. "numbered-list" — Big numbers (1, 2, 3) with descriptions. Best for: steps, ranked lists.
+15. "quote-highlight" — Large quote marks, italic text, attribution below. Best for: expert quotes, research findings.
+
+TIPS & ACTIONABLE:
+16. "checklist" — Checkbox-style list items with title. Best for: actionable tips, to-do lists.
+17. "tip-card" — Accent badge saying "TIP" or "PRO TIP" at top, content below with icon. Best for: single actionable advice.
+18. "step-by-step" — Numbered steps with brief descriptions, progress indicator. Best for: how-to content.
+19. "do-dont" — Two sections: green "Do" items and red "Don't" items. Best for: best practices.
+20. "mini-guide" — Title + 4-5 short bullet points with emoji markers. Best for: quick reference guides.
+
+STORYTELLING & EMOTION:
+21. "story-text" — Full text slide with elegant typography, no image. Decorative quotes or borders. Best for: narratives, personal stories.
+22. "spotlight" 📷 — Circular image in center, text wraps around bottom. Best for: highlighting a person/concept.
+23. "fullbleed-image" 📷 — Image fills entire slide, thin text bar at bottom with gradient. Best for: visual impact moments.
+24. "polaroid" 📷 — Image styled like a photo with white border, handwritten-style caption below. Best for: relatable moments.
+25. "testimonial" — Star rating or quote marks, testimonial text, author info. Best for: social proof.
+
+CTA & CLOSING:
+26. "cta-bold" — Big action text centered, supporting line below, visual accent elements. Best for: calls to action.
+27. "cta-card" — Card style with border, action text, arrow or button-like element. Best for: save/share CTAs.
+28. "recap-grid" — 2x2 or 2x3 grid summarizing key points from earlier slides. Best for: summary before CTA.
+29. "brand-close" — Brand name/logo area, tagline, subtle background. Best for: branded closing slides.
+30. "swipe-prompt" — Arrow or swipe indicator, teaser text for what's next. Best for: mid-carousel engagement.
+
+ADDITIONAL TEXT LAYOUTS:
+31. "accent-quote" — Thick left accent bar with quote text beside it. Elegant and editorial. Best for: key takeaways, expert insights.
+32. "numbered-watermark" — Giant semi-transparent number in background, content on top. Best for: ranked lists, countdown-style content.
+33. "process-flow" — Horizontal flow of nodes connected by arrows. Needs "items" array. Best for: workflows, funnels, processes.
+34. "gradient-text" — Vibrant multi-color gradient mesh background, text only. Very modern. Best for: motivational statements, announcements.
+35. "infographic" — Stats boxes in a row + text. Needs "items" array (3 items max). Best for: data summaries, research highlights.
+
+IMAGE-HEAVY LAYOUTS (use these often!):
+36. "image-sidebar" 📷 — Image fills 65% left, text sidebar 35% right. Best for: tips with visual context.
+37. "image-glass-card" 📷 — Full image background + frosted glass card centered with text. Premium feel. Best for: quotes, stats over photos.
+38. "image-floating-cards" 📷 — Full image background + 2-3 floating semi-transparent cards. Best for: feature lists over photos.
+39. "diagonal-split" 📷 — Image fills diagonal top-left, text in bottom-right triangle. Modern creative. Best for: creative visual slides.
+40. "image-bottom-bar" 📷 — Image 70% top, thin gradient text bar at bottom. Best for: visual-first content.
+41. "image-corner-badge" 📷 — Full image + circular badge top-right with stat/icon. Best for: data over imagery.
+42. "image-text-overlay-center" 📷 — Full image + large centered text with heavy shadow. Best for: bold statements over photos.
+43. "image-dual-panel" 📷 — Two side-by-side image panels with text strip between. Best for: before/after, comparison.
+44. "image-gradient-left" 📷 — Image fades via gradient from right to left, text on left. Best for: storytelling with visuals.
+45. "image-frame-accent" 📷 — Image with decorative corner accents in brand color. Best for: premium framed content.
+46. "image-circle-crop" 📷 — Large circular image center + text above/below on gradient. Best for: person/product spotlight.
+47. "image-top-large" 📷 — Image takes 60% top (bigger than top-image), small text below. Best for: image-dominant slides.
+48. "image-mosaic-text" 📷 — Image with text overlaid in a box on bottom-left corner. Best for: editorial style.
+49. "image-split-thirds" 📷 — Image left 33%, gradient center 34%, text right 33%. Best for: three-column creative.
+50. "image-dark-overlay-top" 📷 — Full image + dark overlay concentrated at top for text. Best for: title slides with imagery.
+
+MODERN ENGAGING LAYOUTS:
+51. "chat-bubbles" — Alternating left/right chat message bubbles. Needs "items" array. Best for: dialogues, FAQs, Q&A.
+52. "progress-circle" — Large circular progress indicator + percentage + text. Needs "stat" field. Best for: stats, milestones.
+53. "bar-chart" — 4-5 horizontal bars with labels and values. Needs "items" array. Best for: data comparison.
+54. "quiz-card" — Question top, 4 option boxes (A/B/C/D) below. Needs "items" array (4 items). Best for: engagement, quizzes.
+55. "notification-stack" — 2-3 stacked notification-style cards with icons. Needs "items" array. Best for: tips as notifications.
+56. "glassmorphism" — Frosted glass card on gradient mesh background. Premium modern feel. Best for: key statements, premium content.
+57. "this-or-that" — Two halves with competing options, divider in middle. Needs "leftLabel"/"rightLabel" and "leftItems"/"rightItems". Best for: polls, comparisons.
+58. "stacked-cards" — 3 cards slightly offset with shadow creating depth. Needs "items" array. Best for: feature lists, tiers.
+59. "newspaper-headline" — Large bold headline + "byline" + body in columns. Best for: news, announcements.
+60. "highlight-box" — Key phrase in large colored box, supporting text around it. Best for: key takeaways.
+`;
+
+export async function POST(req: Request) {
+  const body = await req.json();
+  const { idea, regenerateIndex, currentContent, currentTitle, currentLayout,
+          regenerateImageOnly, addSlide, existingSlides, brand, step } = body;
+  const topic = idea || "this topic";
+
+  const brandContext = brand?.name
+    ? `Brand: "${brand.name}". Tone: ${brand.tone || "warm and informative"}.`
+    : "Tone: warm, empathetic, informative — like a knowledgeable friend.";
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // STEP 1: STRATEGIST — Analyze idea, plan the carousel
+  // ═══════════════════════════════════════════════════════════════════════════
+  if (step === "plan") {
+    try {
+      const raw = await askAI(
+        `You are an elite social media strategist who creates viral educational carousels.
+
+Analyze this raw idea from a user and create a detailed carousel plan:
+"${topic}"
+
+${brandContext}
+
+Your job:
+1. Understand the core message, even if the input is messy
+2. Decide the optimal number of slides (5-8 slides)
+3. Plan what EACH slide should cover for maximum retention and engagement
+4. Pick the BEST layout for each slide from the available options
+5. Write a one-line image scene description for each slide
+
+⚡ CRITICAL: At least 50-60% of slides MUST use image layouts (marked with 📷). Carousels with mostly text-only slides underperform. Mix image-heavy and text layouts for best engagement.
+
+${LAYOUT_DESCRIPTIONS}
+
+Return JSON:
+{
+  "title": "Overall carousel title",
+  "slideCount": 6,
+  "plan": [
+    {
+      "slideNumber": 1,
+      "purpose": "What this slide achieves in the narrative",
+      "keyMessage": "The core message of this slide in one sentence",
+      "layout": "hero-overlay",
+      "imageScene": "Detailed scene description for AI image generation — vivid, specific, cute educational illustration, pastel watercolor style, no text no words"
+    }
+  ]
+}`
+      );
+      const parsed = parseJSON(raw);
+      return Response.json({ plan: parsed });
+    } catch (e) {
+      console.error("Planning failed:", e);
+      return Response.json({ error: "Planning failed" }, { status: 500 });
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // STEP 2: WRITER — Generate content for a single slide
+  // ═══════════════════════════════════════════════════════════════════════════
+  if (step === "write") {
+    const { slideNumber, purpose, keyMessage, layout, totalSlides, allPurposes } = body;
+    try {
+      const raw = await askAI(
+        `You are a world-class copywriter for educational social media content.
+
+Write slide ${slideNumber} of ${totalSlides} for a carousel about: "${topic}"
+${brandContext}
+
+This slide's purpose: ${purpose}
+Key message to convey: ${keyMessage}
+Layout chosen: "${layout}"
+
+Context — here's what all slides cover (so you don't repeat):
+${(allPurposes || []).map((p: string, i: number) => `Slide ${i + 1}: ${p}`).join("\n")}
+
+RULES:
+- Title: Short, punchy, specific to THIS slide's content. Use an emoji. NEVER use generic titles like "The Hook", "The Problem", "Key Insight" etc. Use the actual topic words.
+- Content: 3-5 sentences. Warm, conversational, specific. Every sentence should add value.
+- If layout is "big-number" or "stat-spotlight": include a "stat" field with just the number/percentage.
+- If layout is "checklist" or "icon-grid" or "numbered-list" or "mini-guide" or "do-dont" or "step-by-step" or "process-flow" or "infographic" or "recap-grid": include an "items" field (array of short strings, 3-5 items).
+- If layout is "comparison" or "do-dont": include "leftItems" and "rightItems" arrays and "leftLabel"/"rightLabel" strings.
+- If layout is "quote-highlight" or "testimonial" or "accent-quote": include "quote" and "attribution" fields.
+- If layout is "timeline": include "steps" array of objects with "label" and "description".
+
+Return JSON:
+{
+  "title": "Catchy specific title with emoji",
+  "content": "3-5 engaging sentences",
+  "stat": "70%",
+  "items": ["item 1", "item 2"],
+  "leftLabel": "Before",
+  "rightLabel": "After",
+  "leftItems": [],
+  "rightItems": [],
+  "quote": "",
+  "attribution": "",
+  "steps": []
+}`
+      );
+      const parsed = parseJSON(raw);
+      return Response.json({ slide: parsed });
+    } catch (e) {
+      console.error("Writing slide failed:", e);
+      return Response.json({
+        slide: {
+          title: `Slide ${slideNumber}`,
+          content: `Content about ${topic}. Try regenerating this slide.`,
+        },
+      });
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // STEP 3: IMAGE — Generate image for a single slide (called sequentially)
+  // ═══════════════════════════════════════════════════════════════════════════
+  if (step === "image") {
+    const { imageScene, slideTitle } = body;
     return Response.json({
-      index: regenerateIndex,
-      slide: {
-        title: template.title,
-        content: newContent,
-        svg: newSvg,
-      },
+      imagePrompt: imageScene || `Cute educational illustration about ${slideTitle || topic}, bright pastel watercolor, no text no words`,
     });
   }
 
-  // FULL GENERATION
-  const slides = await Promise.all(
-    slideTemplates.map(async (template) => {
-      let content = template.getContent(topic);
-      try {
-        const contentRes = await fetch("https://api.anthropic.com/v1/messages", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "anthropic-version": "2023-06-01",
-          },
-          body: JSON.stringify({
-            model: "claude-sonnet-4-20250514",
-            max_tokens: 300,
-            messages: [
-              {
-                role: "user",
-                content: `You are writing content for a social media carousel targeting parents about their child's education.
+  // ═══════════════════════════════════════════════════════════════════════════
+  // REGENERATE IMAGE ONLY
+  // ═══════════════════════════════════════════════════════════════════════════
+  if (regenerateImageOnly && regenerateIndex !== undefined) {
+    try {
+      const raw = await askAI(
+        `Create a completely NEW and DIFFERENT image description for this slide about "${topic}":
+Title: "${currentTitle}"
+Content: "${currentContent}"
 
-Write the "${template.title}" slide for a carousel about: "${topic}"
+Describe a vivid unique scene for an AI image generator. Must be totally different from what was before.
+Return JSON: {"imagePrompt": "Detailed vivid scene, cute warm educational illustration, pastel watercolor style, no text no words no letters"}`
+      );
+      const parsed = parseJSON(raw);
+      return Response.json({ index: regenerateIndex, imagePrompt: (parsed as { imagePrompt?: string }).imagePrompt });
+    } catch (e) {
+      console.error("Image regen failed:", e);
+      return Response.json({
+        index: regenerateIndex,
+        imagePrompt: `Cute watercolor illustration of children learning about ${topic}, bright pastel colors, no text`,
+      });
+    }
+  }
 
-Requirements:
-- 3 to 5 sentences
-- Warm, empathetic, informative tone — like a knowledgeable friend talking to a parent
-- Directly address the parent's concern or curiosity about the topic
-- Make it feel real and relatable, not generic
-- Return ONLY the slide text. No title, no label, nothing else.`,
-              },
-            ],
-          }),
-        });
+  // ═══════════════════════════════════════════════════════════════════════════
+  // REGENERATE SINGLE SLIDE (text + image)
+  // ═══════════════════════════════════════════════════════════════════════════
+  if (regenerateIndex !== undefined && !addSlide) {
+    try {
+      const raw = await askAI(
+        `Rewrite this carousel slide about "${topic}" from a completely fresh angle.
+${brandContext}
 
-        if (contentRes.ok) {
-          const contentData = await contentRes.json();
-          content = contentData?.content?.[0]?.text?.trim() || content;
-        }
-      } catch (e) {
-        console.error("Content generation failed for", template.title, e);
-      }
+Current title: "${currentTitle}"
+Current layout: "${currentLayout || "top-image"}"
+Current content: "${currentContent}"
 
-      const svg = await generateSVGForSlide(template.title, content);
-      return { title: template.title, content, svg };
-    })
-  );
+Write it differently — new angle, new emotional hook, new opening.
+Title must be SPECIFIC to the content, not generic.
+Keep the same layout: "${currentLayout || "top-image"}"
 
-  return Response.json({ slides });
+Return JSON:
+{
+  "title": "Fresh catchy title with emoji",
+  "content": "3-5 new engaging sentences",
+  "imagePrompt": "Vivid new scene description, educational illustration, pastel watercolor, no text",
+  "items": [],
+  "stat": "",
+  "quote": "",
+  "attribution": "",
+  "steps": []
+}`
+      );
+      const parsed = parseJSON(raw);
+      return Response.json({ index: regenerateIndex, slide: parsed });
+    } catch (e) {
+      console.error("Regen failed:", e);
+      return Response.json({
+        index: regenerateIndex,
+        slide: {
+          title: currentTitle,
+          content: currentContent,
+          imagePrompt: `Illustration about ${topic}, pastel colors, no text`,
+        },
+      });
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // ADD NEW SLIDE
+  // ═══════════════════════════════════════════════════════════════════════════
+  if (addSlide) {
+    const existingContext = (existingSlides || [])
+      .map((s: { title: string }, i: number) => `Slide ${i + 1}: ${s.title}`)
+      .join("\n");
+
+    try {
+      const raw = await askAI(
+        `Add ONE new slide to this carousel about "${topic}".
+${brandContext}
+
+Existing slides:
+${existingContext}
+
+${LAYOUT_DESCRIPTIONS}
+
+Create a slide that adds genuine new value. Pick the best layout.
+Return JSON:
+{
+  "title": "Catchy specific title with emoji",
+  "content": "3-5 engaging sentences",
+  "layout": "best-layout-name",
+  "imagePrompt": "Vivid scene, educational illustration, pastel watercolor, no text",
+  "items": [],
+  "stat": "",
+  "quote": "",
+  "attribution": "",
+  "steps": []
+}`
+      );
+      const parsed = parseJSON(raw);
+      return Response.json({ slide: parsed });
+    } catch (e) {
+      console.error("Add slide failed:", e);
+      return Response.json({
+        slide: {
+          title: "New Slide",
+          content: "",
+          layout: "top-image",
+          imagePrompt: `Educational illustration about ${topic}, pastel colors, no text`,
+        },
+      });
+    }
+  }
+
+  return Response.json({ error: "Invalid request — missing step parameter" }, { status: 400 });
 }
